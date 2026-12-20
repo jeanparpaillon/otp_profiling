@@ -101,8 +101,10 @@ Four things the driver does that the design must work around:
    unless forced. The README says what to set by hand, and why.
 7. **The entries are not edited.** **Decided:** a *derived entry* is a copy of
    an upstream entry directory in which only `meta.json` differs: it
-   subscribes to the profiles the host profile runs, and to nothing else. The
-   application and its `Dockerfile` are the same bytes. Its `meta.json` also
+   subscribes to `baseline`, which is measured, and to `json-tls`, which is
+   not. `validate.sh` mounts the certificates only for an entry that
+   subscribes to a TLS profile, when the driver always does, and
+   phoenix-bandit does not start without them. The application and its `Dockerfile` are the same bytes. Its `meta.json` also
    names the entry it was made from and the hash of its files
    (`derived_from`), which is what tells it from an upstream directory. This
    removes the Postgres of point 3 above, and is the form the before/after
@@ -288,3 +290,50 @@ coarse profile, 3 the before/after, 4 the flame graph, 5 the own OTP.
 
 1.3 then 1.4 are measurements on the machine; 1.5 then 1.6 are code and need
 no Docker to test. The two chains run in parallel after 1.2.
+
+## First figures
+
+Taken on 2026-12-20 to learn whether the first machine can do this at all.
+**They are not results**: the server and the generator share every core, and
+the machine was a desktop in use (load average of 4 to 5 before each entry).
+
+- **Machine:** Intel Core Ultra 5 226V, 4 fast cores and 4 slow ones, 15 GiB;
+  Linux 7.0; on mains, governor `powersave`, energy preference
+  `balance_performance`, turbo on. No thermal throttling during the runs.
+- **Load:** `baseline` with the `lite` host profile of HTTP Arena: 512
+  connections, 4 generator threads, no pinning, 3 runs of 5 s, no warm-up.
+
+What the driver kept, the best of the three runs:
+
+| Entry | req/s | average | p99 | CPU (sampled) | memory |
+|---|---|---|---|---|---|
+| phoenix-bandit-ref | 133,047 | 3.86 ms | 13.00 ms | 544.7% | 221 MiB |
+| express-ref | 206,227 | 2.49 ms | 13.50 ms | 537.3% | 1.1 GiB |
+| axum-ref | 468,161 | 1.09 ms | 4.94 ms | 425.4% | 28 MiB |
+
+The three runs, from its log, every answer a 2xx:
+
+| Entry | run 1 | run 2 | run 3 | median | spread |
+|---|---|---|---|---|---|
+| phoenix-bandit-ref | 112,925 | 118,583 | 133,047 | 118,583 | 17.0% |
+| express-ref | 203,023 | 206,227 | 202,371 | 203,023 | 1.9% |
+| axum-ref | 463,090 | 466,677 | 468,161 | 466,677 | 1.1% |
+
+What they say for the calibration:
+
+- The machine can run it: no error, no reconnect, no throttling.
+- phoenix-bandit gets faster at each run, on one server kept for the three.
+  The best of three hides it. Whether it is a warm-up, and how long it lasts,
+  comes before the length of a run: here each run has a fresh server.
+- axum leaves the server at 4.3 cores of 8 while the generator has 4 threads:
+  the generator may be what limits it. The split of §4.4 is the test.
+
+**Validation:** `scripts/validate.sh` gives 30 passed and 0 failed for each of
+the three. It leaves two things behind: a shell that sleeps for 800 s, and
+`site/data/tls/<entry>.json` in the checkout.
+
+**Docker:** 30 volumes before the first call and the same 30 after the last;
+no Postgres was started. Building took 103 s for phoenix-bandit-ref, 47 s for
+express-ref and 54 s for axum-ref, the three at once, then 68 s for h2load,
+wrk and zrk at once. `baseline` uses none of these last three, and the driver
+builds them when they are missing. Nothing failed.

@@ -4,7 +4,7 @@ defmodule OtpProfiling.Entry do
 
   An upstream entry is never edited. Its copy differs by `meta.json` alone:
 
-    * `tests` is cut to the profiles that will run. The driver starts a
+    * `tests` is cut to what is measured and validated. The driver starts a
       Postgres on port 5432 of the host for an entry that only *subscribes* to
       a database profile, whichever profile is asked for;
     * `display_name` is the name of the copy, so that a result says which one
@@ -23,7 +23,13 @@ defmodule OtpProfiling.Entry do
   @mark "derived_from"
 
   @upstream ["phoenix-bandit", "express", "axum"]
-  @profiles ["baseline"]
+
+  # `baseline` is the one that is measured: the driver is asked for it by name.
+  # `json-tls` is there for `validate.sh`, which mounts the certificates only for
+  # an entry that subscribes to a TLS profile, when the driver always does.
+  # phoenix-bandit opens its HTTPS listener whatever it subscribes to, and does
+  # not start without them.
+  @profiles ["baseline", "json-tls"]
 
   @type derived :: %{name: String.t(), from: String.t(), hash: String.t()}
 
