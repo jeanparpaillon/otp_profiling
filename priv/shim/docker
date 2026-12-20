@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# The `docker` the driver of HTTP Arena is run with: this directory comes first
+# in its PATH.
+#
+# scripts/benchmark.sh prunes the volumes and the images of the whole machine
+# at the start and at the end of every call, and has no setting against it.
+# Those two commands succeed here and do nothing. Any other goes to the next
+# `docker` of the PATH, its arguments untouched.
+
+case "${1:-} ${2:-}" in
+    "volume prune" | "image prune") exit 0 ;;
+esac
+
+IFS=: read -ra dirs <<<"$PATH"
+for dir in "${dirs[@]}"; do
+    candidate="${dir:-.}/docker"
+    # -ef: the same file, however the PATH spells its directory.
+    if [ -f "$candidate" ] && [ -x "$candidate" ] && ! [ "$candidate" -ef "${BASH_SOURCE[0]}" ]; then
+        exec "$candidate" "$@"
+    fi
+done
+
+echo "docker: no other docker in the PATH" >&2
+exit 127

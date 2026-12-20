@@ -61,7 +61,9 @@ Four things the driver does that the design must work around:
    ([`scripts/lib/system.sh`](https://github.com/http-arena/HttpArena/blob/3433ebf3eb09a8be177a36f4fe1f0b130abbd6f9/scripts/lib/system.sh)).
 2. **It prunes the Docker of the whole machine**, at the start and at the end
    of every call: `docker volume prune -f` and `docker image prune -f`. No
-   setting turns it off.
+   setting turns it off. Since Docker 23 the first removes the unused volumes
+   that have no name, and leaves the named ones; the second removes every
+   untagged image nothing uses.
 3. **It starts a Postgres on port 5432 of the host** as soon as the entry
    *subscribes* to a database profile in its `meta.json`, whichever profile is
    asked for. phoenix-bandit and express subscribe to one. On a machine where
@@ -100,15 +102,17 @@ Four things the driver does that the design must work around:
 7. **The entries are not edited.** **Decided:** a *derived entry* is a copy of
    an upstream entry directory in which only `meta.json` differs: it
    subscribes to the profiles the host profile runs, and to nothing else. The
-   application and its `Dockerfile` are the same bytes. This removes the
-   Postgres of point 3 above, and is the form the before/after feature needs
-   for a variant: an upstream entry plus one stated difference. The derived
-   entry of `<entry>` as upstream ships it is named `<entry>-ref`.
+   application and its `Dockerfile` are the same bytes. Its `meta.json` also
+   names the entry it was made from and the hash of its files
+   (`derived_from`), which is what tells it from an upstream directory. This
+   removes the Postgres of point 3 above, and is the form the before/after
+   feature needs for a variant: an upstream entry plus one stated difference.
+   The derived entry of `<entry>` as upstream ships it is named `<entry>-ref`.
 8. **The Docker of the machine is not pruned.** **Decided:** the driver is
    run with a `docker` in front of the real one that answers `volume prune`
    and `image prune` without doing them, and passes everything else through:
-   a developer's machine holds volumes that are not the benchmark's. The
-   README says how to remove the images the tool built.
+   a developer's machine holds volumes and images that are not the
+   benchmark's. The README says how to remove the images the tool built.
 9. **The generator is pinned.** **Decided:** setup builds the gcannon image
    at a ref written beside the commit of HTTP Arena, before the driver can
    build it from the head.

@@ -6,6 +6,8 @@ defmodule Mix.Tasks.OtpProfiling.Setup do
   `pins.json`:
 
     * HTTP Arena, checked out in `_arena/` without its `site/` directory;
+    * the derived entries in that checkout (`OtpProfiling.Entry`), written again
+      each time;
     * the image of gcannon, its load generator, named `gcannon:<commit>`.
 
       mix otp_profiling.setup
@@ -16,7 +18,7 @@ defmodule Mix.Tasks.OtpProfiling.Setup do
 
   use Mix.Task
 
-  alias OtpProfiling.{Arena, Docker, Pins}
+  alias OtpProfiling.{Arena, Docker, Entry, Pins}
 
   @requirements ["app.config"]
 
@@ -24,6 +26,7 @@ defmodule Mix.Tasks.OtpProfiling.Setup do
   def run(_args) do
     pins = Pins.read!()
     arena(pins)
+    entries()
     gcannon(pins)
   end
 
@@ -40,6 +43,20 @@ defmodule Mix.Tasks.OtpProfiling.Setup do
       {:ok, :cloned} -> info("HTTP Arena: cloned at #{short}")
       {:ok, :moved} -> info("HTTP Arena: moved to #{short}")
       {:error, reason} -> Mix.raise("HTTP Arena: " <> reason)
+    end
+  end
+
+  defp entries do
+    for from <- Entry.upstream() do
+      name = Entry.reference(from)
+
+      case Entry.derive(Arena.dir(), from, name, Entry.profiles()) do
+        {:ok, %{hash: hash}} ->
+          info("entry: #{name}, from #{from} (#{String.slice(hash, 0, 12)})")
+
+        {:error, reason} ->
+          Mix.raise("entry: " <> reason)
+      end
     end
   end
 
