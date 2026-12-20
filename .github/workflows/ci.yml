@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  MIX_ENV: test
+
+jobs:
+  checks:
+    name: Format, warnings, tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # The pair of the phoenix-bandit entry of HTTP Arena at the pinned
+      # commit, `elixir:1.20-otp-29-slim`: the tool is checked on what it
+      # measures.
+      - name: Set up Elixir/OTP
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: '29'
+          elixir-version: '1.20.4-otp-29'
+
+      - name: Check the formatting
+        run: mix format --check-formatted
+
+      - name: Compile (warnings as errors)
+        run: mix compile --warnings-as-errors
+
+      # The tests tagged `:docker` are excluded (test/test_helper.exs): the
+      # benchmark itself does not run in CI.
+      - name: Run tests
+        run: mix test --trace

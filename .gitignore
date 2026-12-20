@@ -1,0 +1,14 @@
+# Build output and what Mix fetches.
+/_build/
+/cover/
+/deps/
+/doc/
+erl_crash.dump
+*.ez
+otp_profiling-*.tar
+
+# The checkout of HTTP Arena, fetched at the commit of pins.json.
+/_arena/
+
+# The sessions: what was measured on one machine stays on it.
+/runs/
