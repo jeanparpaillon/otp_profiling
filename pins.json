@@ -1,0 +1,9 @@
+{
+  "http_arena": {
+    "repository": "https://github.com/http-arena/HttpArena.git",
+    "commit": "3433ebf3eb09a8be177a36f4fe1f0b130abbd6f9"
+  },
+  "gcannon": {
+    "commit": "8fb4eedc362a5091c2d6f2142ae9e3b555914834"
+  }
+}

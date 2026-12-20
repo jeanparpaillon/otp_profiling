@@ -128,12 +128,12 @@ Four things the driver does that the design must work around:
 ### 4.1 Layout
 
 ```text
-pins.json                 the commit of HTTP Arena, the ref of gcannon
+pins.json                 the commits of HTTP Arena and of gcannon
 priv/hosts/<name>.sh      one host profile per machine
 priv/shim/docker          the docker that does not prune
 lib/                      the modules of 4.5
 docs/benchmark.md         this page, then the calibration of 4.4
-_arena/                   the checkout of HTTP Arena (ignored)
+_arena/                   the checkout of HTTP Arena, without site/ (ignored)
 runs/                     the sessions (ignored)
 ```
 
@@ -206,9 +206,12 @@ figures in a *Calibration* section of this page:
 
 | Module | Holds |
 |---|---|
-| `OtpProfiling.Arena` | The checkout: where it is, its commit against the pin, the paths of its scripts |
+| `OtpProfiling.Pins` | `pins.json`: the two commits, full hashes or nothing |
+| `OtpProfiling.Arena` | The checkout: where it is, its commit against the pin, the paths of its scripts, the ports its servers listen on |
+| `OtpProfiling.Docker` | The few calls of `docker` the tool makes itself: is the daemon there, is an image there, build one |
 | `OtpProfiling.Entry` | Derived entries: written from an upstream entry and a list of profiles, with the hash of what they were made from |
-| `OtpProfiling.Host` | The facts of the machine, read from `/proc` and `/sys`, and the checks of `check` |
+| `OtpProfiling.Host` | The facts of the machine, read from `/proc` and `/sys`, and what they allow |
+| `OtpProfiling.Check` | The lines of `check`: the tools, Docker, the checkout and the generator, then the machine |
 | `OtpProfiling.Driver` | One call of `benchmark.sh`: its environment, the shim in its `PATH`, its CPUs, a time limit |
 | `OtpProfiling.Run` | One run: calls the driver, moves its files into the run directory, decides valid or not |
 | `OtpProfiling.Session` | The order of the runs, the lock, `session.json`, and resuming nothing: an interrupted session stays incomplete |
@@ -217,6 +220,10 @@ figures in a *Calibration* section of this page:
 
 `Driver` is the only module that knows a script of HTTP Arena by name, and
 `Arena` the only one that knows its layout: a change of pin is read there.
+
+The checkout leaves `site/` out: the leaderboard and its published logs are
+nine tenths of the tree (677 MiB of 743 at the pin), and the driver reads
+nothing there when it runs under a host profile.
 
 ### 4.6 Failure
 

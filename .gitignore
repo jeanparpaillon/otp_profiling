@@ -7,6 +7,9 @@ erl_crash.dump
 *.ez
 otp_profiling-*.tar
 
+# What the tests write: a directory per test tagged `:tmp_dir`.
+/tmp/
+
 # The checkout of HTTP Arena, fetched at the commit of pins.json.
 /_arena/
 

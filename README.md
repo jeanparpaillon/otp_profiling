@@ -11,19 +11,27 @@ The whole story, and the features it is cut into, is
 
 ## State
 
-**Nothing runs yet.** The repository holds the design of the first feature and
-an empty Mix project:
+**No benchmark runs yet.** The first feature is under way: benchmarking
+phoenix-bandit, express and axum on one machine, with the spread between runs
+([#2](https://github.com/jeanparpaillon/otp_profiling/issues/2), designed in
+[docs/benchmark.md](docs/benchmark.md)). What works today:
 
-- [docs/benchmark.md](docs/benchmark.md): benchmarking phoenix-bandit, express
-  and axum on one machine, with the spread between runs
-  ([#2](https://github.com/jeanparpaillon/otp_profiling/issues/2)).
+```sh
+mix otp_profiling.setup   # HTTP Arena and its load generator, at the commits of pins.json
+mix otp_profiling.check   # what the machine lacks to run the benchmark, or will distort
+```
+
+`setup` clones HTTP Arena into `_arena/` and builds one Docker image, that of
+the load generator. `check` prints one line per check and exits non-zero when
+one is blocking: a missing tool, a port in use, a machine on battery. Neither
+changes a setting of the machine nor asks for a privilege.
 
 ## Requirements
 
 - Erlang/OTP 27 or later, and Elixir 1.18 or later. The project has no
   dependency: JSON is read and written with the `json` module of OTP.
-- The benchmark will also need Linux 6.1 or later and Docker 24 or later, as
-  HTTP Arena does.
+- Linux 6.1 or later with cgroup v2, and Docker 24 or later that answers
+  your user, as HTTP Arena needs them. `mix otp_profiling.check` says the rest.
 
 ## Development
 
